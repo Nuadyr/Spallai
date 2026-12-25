@@ -7,6 +7,21 @@ android {
         minSdk = 35; targetSdk = 37; versionCode = 1; versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    val ks = System.getenv("KS_FILE")
+    if (!ks.isNullOrBlank()) {
+        val pass = System.getenv("KS_PASS")
+        require(!pass.isNullOrBlank()) { "KS_PASS must be set when KS_FILE is set" }
+        val alias = System.getenv("KS_ALIAS")?.takeIf { it.isNotBlank() } ?: "release"
+        signingConfigs.create("ci") {
+            storeFile = file(ks)
+            storePassword = pass
+            keyAlias = alias
+            keyPassword = pass
+        }
+    }
+    buildTypes.getByName("release") {
+        signingConfig = signingConfigs.findByName("ci") ?: signingConfigs.getByName("debug")
+    }
     buildFeatures { compose = true }
 }
 dependencies {
