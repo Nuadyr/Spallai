@@ -3,20 +3,34 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CornerRounding
-import androidx.compose.foundation.shape.PolygonShape
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.blur.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+
+private val spaceSmall = 16.dp
+private val spaceLarge = 24.dp
+private val badgeSize = 64.dp
+private val blurMax = 20.dp
+private const val BADGE_POINTS = 6
+private const val BADGE_ROUNDING = 0.2f
+private const val STAR_INNER = 0.6f
+private const val MORPH_MS = 600
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,49 +45,78 @@ fun App() {
     val prefs = LocalContext.current.getSharedPreferences("spallai", 0)
     var game by remember { mutableStateOf<Game?>(null) }
     var best by remember { mutableIntStateOf(prefs.getInt("best", 0)) }
+    // Recompose only when this flips, not on every BREAK/PLAY phase change.
+    val over by remember { computedStateOf { game?.over == true } }
+    LaunchedEffect(over) {
+        val score = game?.score ?: 0
+        if (over && score > best) { best = score; prefs.edit().putInt("best", best).apply() }
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        val g = game
-        if (g == null) {
-            Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(24.dp))
-                Button({ game = Game() }) { Text(stringResource(R.string.start)) }
-            }
-        } else key(g) {
-            Play(g, best) { game = Game() }
-            LaunchedEffect(g.over) {
-                if (g.over && g.score > best) { best = g.score; prefs.edit().putInt("best", best).apply() }
+        Box(Modifier.fillMaxSize()) {
+            val g = game
+            if (g == null) {
+                Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(spaceLarge))
+                    Button({ game = Game() }) { Text(stringResource(R.string.start)) }
+                }
+            } else key(g) { Play(g, best) }
+            Box(Modifier.align(Alignment.Center)) {
+                // Lives outside key(g), so the card can fade out after the game is replaced.
+                CapturedAnimatedVisibility(visible = over, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                    GameOver { game = Game() }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Play(g: Game, best: Int, restart: () -> Unit) {
+private fun Play(g: Game, best: Int) {
     LaunchedEffect(g) {
         var last = withFrameNanos { it }
         while (!g.over) withFrameNanos { g.step(((it - last) / 1e9f).coerceAtMost(1 / 30f)); last = it }
     }
+    val over by remember(g) { computedStateOf { g.over } }
     val colors = MaterialTheme.colorScheme
     val art = remember(colors) { Art(colors) }
-    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column {
-            Hud(g, best)
-            Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().preferredFrameRate(FrameRateCategory.High)) {
-                g.frame
-                val k = size.width / g.w
-                g.h = size.height / k
-                scale(k, Offset.Zero) { with(art) { scene(g) } }
-            }
-            Controls(g)
+    // Added only at game over, so play pays no blur cost.
+    val blur = if (over) Modifier.blur {
+        blurRadiusSpec = BlurRadiusSpec.linearGradient(
+            start = DpOffset.Zero,
+            end = DpOffset(0.dp, size.height),
+            stops = listOf(BlurStop(fraction = 0f, radius = 0.dp), BlurStop(fraction = 1f, radius = blurMax)),
+        )
+    } else Modifier
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Hud(g, best)
+        Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().then(blur).preferredFrameRate(FrameRateCategory.High)) {
+            g.frame
+            val k = size.width / g.w
+            g.h = size.height / k
+            scale(k, Offset.Zero) { with(art) { scene(g) } }
         }
-        if (g.over) Surface(Modifier.align(Alignment.Center), MaterialTheme.shapes.extraLarge, colors.surfaceContainerHigh) {
-            val hex = remember { PolygonShape.regularPolygon(numVertices = 6, rounding = CornerRounding.fraction(0.2f)) }
-            Column(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-                Box(Modifier.size(64.dp).clip(hex).background(colors.primaryContainer))
-                Text(stringResource(R.string.over), style = MaterialTheme.typography.titleLarge)
-                Button(restart) { Text(stringResource(R.string.again)) }
-            }
+        Controls(g)
+    }
+}
+
+@Composable
+private fun GameOver(restart: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(MORPH_MS)) }
+    val badge = remember {
+        MorphPolygonShape(
+            start = PolygonShape.regularPolygon(numVertices = BADGE_POINTS, rounding = CornerRounding.fraction(BADGE_ROUNDING)),
+            end = PolygonShape.star(numPoints = BADGE_POINTS, innerRadiusRatio = STAR_INNER, outerRounding = CornerRounding.fraction(BADGE_ROUNDING)),
+            progress = { progress.value },
+        )
+    }
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainerHigh) {
+        Column(Modifier.padding(spaceLarge), Arrangement.spacedBy(spaceSmall), Alignment.CenterHorizontally) {
+            Box(Modifier.size(badgeSize).clip(badge).background(colors.primaryContainer))
+            Text(stringResource(R.string.over), style = MaterialTheme.typography.titleLarge)
+            Button(restart) { Text(stringResource(R.string.again)) }
         }
     }
 }
@@ -81,7 +124,7 @@ private fun Play(g: Game, best: Int, restart: () -> Unit) {
 /** Separate so that score changes redraw only this row. */
 @Composable
 private fun Hud(g: Game, best: Int) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(spaceSmall), Arrangement.SpaceBetween) {
         Text(stringResource(R.string.hud, g.score, maxOf(best, g.score)))
         Text(if (g.lives == 1) stringResource(R.string.last) else stringResource(R.string.lives, g.lives))
     }
