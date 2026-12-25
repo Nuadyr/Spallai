@@ -55,7 +55,7 @@ fun App() {
     // Recompose only when this flips, not on every BREAK/PLAY phase change.
     val over by remember { computedStateOf { game?.over == true } }
     LaunchedEffect(over) {
-        val score = game?.score ?: 0
+        val score = game?.scoreboard?.score ?: 0
         if (over && score > best) { best = score; prefs.edit().putInt(BEST_KEY, best).apply() }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -99,8 +99,8 @@ private fun Play(g: Game, best: Int) {
         Hud(g, best)
         Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().then(blur).preferredFrameRate(FrameRateCategory.High)) {
             g.frame
-            val k = size.width / g.w
-            g.h = size.height / k
+            val k = size.width / g.arena.w
+            g.arena.h = size.height / k
             scale(k, Offset.Zero) { with(art) { scene(g) } }
         }
         Controls(g)
@@ -132,7 +132,7 @@ private fun GameOver(restart: () -> Unit) {
 @Composable
 private fun Hud(g: Game, best: Int) {
     Row(Modifier.fillMaxWidth().padding(spaceSmall), Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.hud, g.score, maxOf(best, g.score)))
-        Text(if (g.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives, g.lives))
+        Text(stringResource(R.string.hud, g.scoreboard.score, maxOf(best, g.scoreboard.score)))
+        Text(if (g.ship.shipHealth.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives, g.ship.shipHealth.lives))
     }
 }

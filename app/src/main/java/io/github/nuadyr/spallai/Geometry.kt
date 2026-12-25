@@ -1,23 +1,13 @@
 package io.github.nuadyr.spallai
 import kotlin.math.*
 
+val TAU = (2 * PI).toFloat()
+const val FULL_TURN_DEG = 360f
 const val LINE = 1.8f
 /** Half the stroke, so hits match the visible edge of an outline. */
 const val EDGE = LINE / 2
-const val BOB_RATE = 4f
-private const val BOB = 0.08f
-private const val TILT = 0.3f
 private const val STEPS = 16
 private const val PER_CURVE = 6
-const val FULL_TURN_DEG = 360f
-private const val SHIP_NOSE_X = 13f
-private const val SHIP_TAIL_X = -4f
-private const val WING_LENGTH = 11f
-private const val WING_ANGLE = 2.3f
-
-fun ufoBob(t: Float, r: Float) = sin(t * BOB_RATE) * r * BOB
-/** Degrees. */
-fun ufoTilt(vy: Float) = vy * TILT
 
 /** Closed outline as x,y pairs. Drawing and collision share these points. */
 class Poly(val pts: FloatArray, val pad: Float = EDGE) {
@@ -89,7 +79,7 @@ private fun segments(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: 
 }
 
 /** Flattens cubic curves: a start point, then control, control, end for each curve. */
-private fun curves(vararg p: Float): Poly {
+fun curves(vararg p: Float): Poly {
     val count = (p.size - 2) / PER_CURVE
     val out = FloatArray(count * STEPS * 2)
     var x = p[0]; var y = p[1]; var n = 0
@@ -107,31 +97,6 @@ private fun curves(vararg p: Float): Poly {
 }
 
 val NONE = Poly(FloatArray(0))
-private val WING_X = WING_LENGTH * cos(WING_ANGLE)
-private val WING_Y = WING_LENGTH * sin(WING_ANGLE)
-val HULL = Poly(floatArrayOf(SHIP_NOSE_X, 0f, WING_X, WING_Y, SHIP_TAIL_X, 0f, WING_X, -WING_Y))
-val DISC = curves(-1.3f, 0.02f, -0.8f, -0.45f, 0.8f, -0.45f, 1.3f, 0.02f, 0.8f, 0.52f, -0.8f, 0.52f, -1.3f, 0.02f)
-val DOME = curves(-0.55f, -0.24f, -0.5f, -0.95f, 0.5f, -0.95f, 0.55f, -0.24f, 0.3f, -0.12f, -0.3f, -0.12f, -0.55f, -0.24f)
-
-const val FLAME = 3f
-const val FLAME_ROOT = -6f
-private const val FLAME_BASE = -15f
-private const val FLICKER = 4f
-private const val FLICKER_RATE = 40f
-private const val GLOW_POINTS = 24
-private const val GLOW_Y = 0.41f
-private const val GLOW_RX = 0.45f
-private const val GLOW_RY = 0.15f
-
-fun flameTip(t: Float) = FLAME_BASE - FLICKER * abs(sin(t * FLICKER_RATE))
-fun flameShape(t: Float): Poly {
-    val tip = flameTip(t); val half = FLAME / 2
-    return Poly(floatArrayOf(FLAME_ROOT, -half, FLAME_ROOT, half, tip, half, tip, -half), 0f)
-}
-val GLOW = Poly(FloatArray(GLOW_POINTS * 2) {
-    val a = (it / 2) * (2 * PI).toFloat() / GLOW_POINTS
-    if (it % 2 == 0) GLOW_RX * cos(a) else GLOW_Y + GLOW_RY * sin(a)
-}, 0f)
 
 /** A shape at the start and end of a tick, placed around its own centre. */
 class Part(val was: Poly, val now: Poly)
@@ -152,4 +117,12 @@ fun meets(a: Part, b: Part, x: Float, y: Float, dx: Float, dy: Float, turn: Floa
         if (b.now.sweptBy(a.was.pts[i * 2] - x + dx, a.was.pts[i * 2 + 1] - y + dy, a.now.pts[i * 2] - x, a.now.pts[i * 2 + 1] - y, gap)) return true
     }
     return false
+}
+
+fun twinPart(p: Poly) = Part(Poly(p.pts.copyOf(), p.pad), Poly(p.pts.copyOf(), p.pad))
+
+/** Keeps the old placement to sweep from, then turns and scales [shape] into place. */
+fun Part.moveTo(shape: Poly, scale: Float, radians: Float) {
+    now.pts.copyInto(was.pts)
+    shape.placeInto(now, scale, radians, 0f)
 }
