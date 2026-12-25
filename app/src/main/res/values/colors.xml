@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Style Guide mark colours -->
+    <color name="spallai_mark_tile">#14171A</color>
+    <color name="spallai_mark_silver">#D7DCE0</color>
+    <color name="spallai_mark_accent">#46B29A</color>
+
+    <!-- Brand palette tokens used by launcher icons -->
+    <color name="spallai_brand_900">#193142</color>
+    <color name="spallai_brand_500">#4A61A6</color>
+    <color name="spallai_brand_200">#8E90C7</color>
+    <color name="spallai_brand_50">#BBBBDD</color>
+
+    <!-- Warm palette tokens used by launcher icons -->
+    <color name="spallai_warm_100">#E6E3DA</color>
+    <color name="spallai_warm_300">#BEBBB2</color>
+</resources>
