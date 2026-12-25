@@ -6,42 +6,27 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import kotlin.math.*
 
-private const val LINE = 1.8f
-private const val FLAME = 3f
 private const val BLINK_HZ = 8f
 private const val LIGHTS = 5
 private const val LIGHT_HZ = 9f
-private const val BOB_RATE = 4f
-private const val BOB = 0.08f
-private const val TILT = 0.3f
 private const val DIM = 0.35f
 
 /** Paths, strokes and brushes are built once, so drawing a frame creates no paths. */
 class Art(private val c: ColorScheme) {
-    private val line = Stroke(LINE)
+    private val line = Stroke(LINE, join = StrokeJoin.Round)
     // Saucer is drawn in units of its radius, so stroke widths are divided to match.
-    private val bigLine = Stroke(LINE / SAUCER_BIG)
-    private val smallLine = Stroke(LINE / SAUCER_SMALL)
+    private val bigLine = Stroke(LINE / SAUCER_BIG, join = StrokeJoin.Round)
+    private val smallLine = Stroke(LINE / SAUCER_SMALL, join = StrokeJoin.Round)
     private val metal = Brush.verticalGradient(listOf(c.onSurfaceVariant, c.tertiary, c.secondaryContainer), startY = -0.3f, endY = 0.45f)
-    private val disc = Path().apply {
-        moveTo(-1.3f, 0.02f)
-        cubicTo(-0.8f, -0.45f, 0.8f, -0.45f, 1.3f, 0.02f)
-        cubicTo(0.8f, 0.52f, -0.8f, 0.52f, -1.3f, 0.02f)
-        close()
+    private fun Poly.path() = Path().also { p ->
+        p.moveTo(pts[0], pts[1])
+        for (i in 1 until size) p.lineTo(pts[i * 2], pts[i * 2 + 1])
+        p.close()
     }
-    private val dome = Path().apply {
-        moveTo(-0.55f, -0.24f)
-        cubicTo(-0.5f, -0.95f, 0.5f, -0.95f, 0.55f, -0.24f)
-        cubicTo(0.3f, -0.12f, -0.3f, -0.12f, -0.55f, -0.24f)
-        close()
-    }
-    private val hull = Path().apply {
-        moveTo(13f, 0f)
-        lineTo(11f * cos(2.3f), 11f * sin(2.3f))
-        lineTo(-4f, 0f)
-        lineTo(11f * cos(2.3f), -11f * sin(2.3f))
-        close()
-    }
+    private val disc = DISC.path()
+    private val dome = DOME.path()
+    private val hull = HULL.path()
+    private val glow = GLOW.path()
 
     fun DrawScope.scene(g: Game) {
         for (i in g.rocks.indices) {
@@ -53,16 +38,15 @@ class Art(private val c: ColorScheme) {
             drawCircle(if (s.mine) c.primary else c.tertiary, s.r, Offset(s.x, s.y))
         }
         g.saucer?.let { saucer(it, g.time) }
-        if (!g.over && (g.safe <= 0 || (g.safe * BLINK_HZ).toInt() % 2 == 0)) {
+        if (!g.over) {
+            // Blinks by dimming: the ship is solid, so it stays visible.
+            val dim = g.blinkLeft > 0 && (g.blinkLeft * BLINK_HZ).toInt() % 2 == 1
             withTransform({
                 translate(g.ship.x, g.ship.y)
                 rotate(g.angle * 360f / TAU, Offset.Zero)
             }) {
-                drawPath(hull, c.onBackground, style = line)
-                if (g.input.thrust) {
-                    val tip = -15f - 4f * abs(sin(g.time * 40f))
-                    drawLine(c.tertiary, Offset(-6f, 0f), Offset(tip, 0f), FLAME)
-                }
+                drawPath(hull, if (dim) c.onBackground.copy(alpha = DIM) else c.onBackground, style = line)
+                if (g.thrusting) drawLine(c.tertiary, Offset(FLAME_ROOT, 0f), Offset(flameTip(g.time), 0f), FLAME)
             }
         }
     }
@@ -70,12 +54,12 @@ class Art(private val c: ColorScheme) {
     private fun DrawScope.saucer(s: Body, t: Float) {
         val edge = if (s.r == SAUCER_SMALL) smallLine else bigLine
         withTransform({
-            translate(s.x, s.y + sin(t * BOB_RATE) * s.r * BOB)
-            rotate(s.vy * TILT, Offset.Zero)
+            translate(s.x, s.cy)
+            rotate(ufoTilt(s.vy), Offset.Zero)
             scale(s.r, s.r, Offset.Zero)
         }) {
             // Underside glow
-            drawOval(c.tertiary.copy(alpha = DIM + DIM * abs(sin(t * BOB_RATE))), Offset(-0.45f, 0.26f), Size(0.9f, 0.3f))
+            drawPath(glow, c.tertiary.copy(alpha = DIM + DIM * abs(sin(t * BOB_RATE))))
             drawPath(disc, metal)
             drawPath(disc, c.onBackground, style = edge)
             drawPath(dome, c.primaryContainer)
