@@ -70,6 +70,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
           install -m 0755 "$RUNNER_TEMP/actionlint" "$RUNNER_TEMP/bin/actionlint"
 
+          export PATH="$RUNNER_TEMP/bin:$PATH"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           shellcheck --version
           shfmt --version
