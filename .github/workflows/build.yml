@@ -1,7 +1,11 @@
 name: Build APK
 
 on:
-  
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - '*.zip'
   pull_request:
   workflow_dispatch:
 
