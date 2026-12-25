@@ -1,5 +1,9 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 val TAU = (2 * PI).toFloat()
 const val FULL_TURN_DEG = 360f
@@ -39,7 +43,14 @@ class Poly(val pts: FloatArray, val pad: Float = EDGE) {
         if (contains(bx, by)) return true
         var j = size - 1
         for (i in 0 until size) {
-            if (segments(ax, ay, bx, by, pts[j * 2], pts[j * 2 + 1], pts[i * 2], pts[i * 2 + 1]) <= radius * radius) return true
+            if (segments(ax,
+                ay,
+                bx,
+                by,
+                pts[j * 2],
+                pts[j * 2 + 1],
+                pts[i * 2],
+                pts[i * 2 + 1]) <= radius * radius) return true
             j = i
         }
         return false
@@ -51,7 +62,11 @@ class Poly(val pts: FloatArray, val pad: Float = EDGE) {
         if (contains(other.pts[0] + ox, other.pts[1] + oy) || other.contains(pts[0] - ox, pts[1] - oy)) return true
         var j = other.size - 1
         for (i in 0 until other.size) {
-            if (sweptBy(other.pts[j * 2] + ox, other.pts[j * 2 + 1] + oy, other.pts[i * 2] + ox, other.pts[i * 2 + 1] + oy, gap)) return true
+            if (sweptBy(other.pts[j * 2] + ox,
+                other.pts[j * 2 + 1] + oy,
+                other.pts[i * 2] + ox,
+                other.pts[i * 2 + 1] + oy,
+                gap)) return true
             j = i
         }
         return false
@@ -66,7 +81,12 @@ fun pointSegment(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Floa
     return ex * ex + ey * ey
 }
 
-private fun side(ax: Float, ay: Float, bx: Float, by: Float, px: Float, py: Float) = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+private fun side(ax: Float,
+    ay: Float,
+    bx: Float,
+    by: Float,
+    px: Float,
+    py: Float) = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
 
 /** Squared distance between segments ab and cd; zero if they cross. */
 private fun segments(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, dx: Float, dy: Float): Float {
@@ -111,10 +131,18 @@ fun meets(a: Part, b: Part, x: Float, y: Float, dx: Float, dy: Float, turn: Floa
     val c = cos(turn); val s = sin(turn)
     for (i in 0 until b.now.size) {
         val px = b.was.pts[i * 2] + x - dx; val py = b.was.pts[i * 2 + 1] + y - dy
-        if (a.now.sweptBy(px * c - py * s, px * s + py * c, b.now.pts[i * 2] + x, b.now.pts[i * 2 + 1] + y, gap)) return true
+        if (a.now.sweptBy(px * c - py * s,
+            px * s + py * c,
+            b.now.pts[i * 2] + x,
+            b.now.pts[i * 2 + 1] + y,
+            gap)) return true
     }
     for (i in 0 until a.now.size) {
-        if (b.now.sweptBy(a.was.pts[i * 2] - x + dx, a.was.pts[i * 2 + 1] - y + dy, a.now.pts[i * 2] - x, a.now.pts[i * 2 + 1] - y, gap)) return true
+        if (b.now.sweptBy(a.was.pts[i * 2] - x + dx,
+            a.was.pts[i * 2 + 1] - y + dy,
+            a.now.pts[i * 2] - x,
+            a.now.pts[i * 2 + 1] - y,
+            gap)) return true
     }
     return false
 }

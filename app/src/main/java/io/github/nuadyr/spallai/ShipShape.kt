@@ -1,5 +1,8 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val SHIP_NOSE_X = 13f
 private const val SHIP_TAIL_X = -4f

@@ -1,5 +1,4 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
 
 class SaucerCollision {
     private val saucerShapes = listOf(DISC, DOME, GLOW)

@@ -1,5 +1,8 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
 
 const val ROCK_BIG = 36f
 private const val WAVE_BREAK = 1.5f

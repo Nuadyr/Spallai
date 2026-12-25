@@ -1,4 +1,5 @@
 package io.github.nuadyr.spallai
+
 import kotlin.math.hypot
 
 private const val ARENA_W = 400f

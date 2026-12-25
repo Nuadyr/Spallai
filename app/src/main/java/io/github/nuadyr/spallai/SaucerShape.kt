@@ -1,5 +1,7 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.sin
 
 const val BOB_RATE = 4f
 private const val BOB = 0.08f
@@ -14,7 +16,20 @@ fun ufoBob(t: Float, r: Float) = sin(t * BOB_RATE) * r * BOB
 fun ufoTilt(vy: Float) = vy * TILT
 
 val DISC = curves(-1.3f, 0.02f, -0.8f, -0.45f, 0.8f, -0.45f, 1.3f, 0.02f, 0.8f, 0.52f, -0.8f, 0.52f, -1.3f, 0.02f)
-val DOME = curves(-0.55f, -0.24f, -0.5f, -0.95f, 0.5f, -0.95f, 0.55f, -0.24f, 0.3f, -0.12f, -0.3f, -0.12f, -0.55f, -0.24f)
+val DOME = curves(-0.55f,
+    -0.24f,
+    -0.5f,
+    -0.95f,
+    0.5f,
+    -0.95f,
+    0.55f,
+    -0.24f,
+    0.3f,
+    -0.12f,
+    -0.3f,
+    -0.12f,
+    -0.55f,
+    -0.24f)
 val GLOW = Poly(FloatArray(GLOW_POINTS * 2) {
     val a = (it / 2) * TAU / GLOW_POINTS
     if (it % 2 == 0) GLOW_RX * cos(a) else GLOW_Y + GLOW_RY * sin(a)

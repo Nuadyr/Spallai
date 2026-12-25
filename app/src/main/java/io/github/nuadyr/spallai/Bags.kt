@@ -1,5 +1,7 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.sin
 
 const val ROCK_CORNERS = 10
 private const val JAG_MIN = 0.7f
@@ -29,7 +31,8 @@ class Bags {
     val pieceVelocity = Bag(velocities(PIECE_SPEEDS))
     val jag = Bag(List(ROCK_CORNERS) { JAG_MIN + it * JAG_RANGE / (ROCK_CORNERS - 1) })
     val saucerSize = Bag(listOf(SAUCER_SMALL, SAUCER_BIG, SAUCER_BIG, SAUCER_BIG))
-    val saucerEntry = Bag(matrix(matrix(listOf(1f, -1f), LANES, ::Pair), DRIFTS) { (dir, lane), drift -> Entry(dir, lane, drift) })
+    val saucerEntry = Bag(matrix(matrix(listOf(1f, -1f), LANES, ::Pair), DRIFTS) { (dir, lane),
+        drift -> Entry(dir, lane, drift) })
     val wildShot = Bag(ANGLES)
     val aimError = Bag(AIM_ERRORS)
     val jumpCell = Bag(matrix(LANES, ROWS, ::Vec))

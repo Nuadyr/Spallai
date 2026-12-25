@@ -1,24 +1,56 @@
 package io.github.nuadyr.spallai
+
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.*
+import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerRounding
+import androidx.compose.foundation.shape.MorphPolygonShape
+import androidx.compose.foundation.shape.PolygonShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.blur.*
-import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.graphics.blur.BlurRadiusSpec
+import androidx.compose.ui.graphics.blur.BlurStop
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
@@ -43,12 +75,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SpallaiTheme { App() } }
+        setContent { SpallaiTheme { app() } }
     }
 }
 
 @Composable
-fun App() {
+fun app() {
     val prefs = LocalContext.current.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     var game by remember { mutableStateOf<Game?>(null) }
     var best by remember { mutableIntStateOf(prefs.getInt(BEST_KEY, 0)) }
@@ -67,11 +99,13 @@ fun App() {
                     Spacer(Modifier.height(spaceLarge))
                     Button({ game = Game() }) { Text(stringResource(R.string.start)) }
                 }
-            } else key(g) { Play(g, best) }
+            } else key(g) { play(g, best) }
             Box(Modifier.align(Alignment.Center)) {
                 // Lives outside key(g), so the card can fade out after the game is replaced.
-                CapturedAnimatedVisibility(visible = over, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
-                    GameOver { game = Game() }
+                CapturedAnimatedVisibility(visible = over,
+                    enter = fadeIn() + scaleIn(),
+                    exit = fadeOut() + scaleOut()) {
+                    gameOver { game = Game() }
                 }
             }
         }
@@ -79,10 +113,13 @@ fun App() {
 }
 
 @Composable
-private fun Play(g: Game, best: Int) {
+private fun play(g: Game, best: Int) {
     LaunchedEffect(g) {
         var last = withFrameNanos { it }
-        while (!g.over) withFrameNanos { g.step(((it - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS)); last = it }
+        while (!g.over) withFrameNanos {
+            g.step(((it - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS))
+            last = it
+        }
     }
     val over by remember(g) { computedStateOf { g.over } }
     val colors = MaterialTheme.colorScheme
@@ -96,26 +133,32 @@ private fun Play(g: Game, best: Int) {
         )
     } else Modifier
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Hud(g, best)
-        Canvas(Modifier.weight(1f).fillMaxWidth().clipToBounds().then(blur).preferredFrameRate(FrameRateCategory.High)) {
+        hud(g, best)
+        Canvas(
+            Modifier.weight(1f).fillMaxWidth().clipToBounds().then(blur)
+                .preferredFrameRate(FrameRateCategory.High)
+        ) {
             g.frame
             val k = size.width / g.arena.w
             g.arena.h = size.height / k
             scale(k, Offset.Zero) { with(art) { scene(g) } }
         }
-        Controls(g)
+        controls(g)
     }
 }
 
 @Composable
-private fun GameOver(restart: () -> Unit) {
+private fun gameOver(restart: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(MORPH_MS)) }
     val badge = remember {
         MorphPolygonShape(
-            start = PolygonShape.regularPolygon(numVertices = BADGE_POINTS, rounding = CornerRounding.fraction(BADGE_ROUNDING)),
-            end = PolygonShape.star(numPoints = BADGE_POINTS, innerRadiusRatio = STAR_INNER, outerRounding = CornerRounding.fraction(BADGE_ROUNDING)),
+            start = PolygonShape.regularPolygon(numVertices = BADGE_POINTS,
+                rounding = CornerRounding.fraction(BADGE_ROUNDING)),
+            end = PolygonShape.star(numPoints = BADGE_POINTS,
+                innerRadiusRatio = STAR_INNER,
+                outerRounding = CornerRounding.fraction(BADGE_ROUNDING)),
             progress = { progress.value },
         )
     }
@@ -130,9 +173,10 @@ private fun GameOver(restart: () -> Unit) {
 
 /** Separate so that score changes redraw only this row. */
 @Composable
-private fun Hud(g: Game, best: Int) {
+private fun hud(g: Game, best: Int) {
     Row(Modifier.fillMaxWidth().padding(spaceSmall), Arrangement.SpaceBetween) {
         Text(stringResource(R.string.hud, g.scoreboard.score, maxOf(best, g.scoreboard.score)))
-        Text(if (g.ship.shipHealth.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives, g.ship.shipHealth.lives))
+        Text(if (g.ship.shipHealth.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives,
+            g.ship.shipHealth.lives))
     }
 }

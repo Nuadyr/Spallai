@@ -1,7 +1,10 @@
 package io.github.nuadyr.spallai
+
 import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 
 const val DIM = 0.35f
 val outlineStroke = Stroke(LINE, join = StrokeJoin.Round)

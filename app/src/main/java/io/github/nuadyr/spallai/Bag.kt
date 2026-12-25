@@ -1,4 +1,5 @@
 package io.github.nuadyr.spallai
+
 import java.util.Collections
 import kotlin.random.Random
 

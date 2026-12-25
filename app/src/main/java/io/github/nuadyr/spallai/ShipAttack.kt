@@ -1,5 +1,7 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val SHOT_SPEED = 400f
 private const val SHOT_LIFE = 0.85f
@@ -22,7 +24,11 @@ class ShipAttack {
             is Gun.Cooling -> { g.cooldownLeft -= dt; if (g.cooldownLeft <= 0f) gun = Gun.Ready }
             Gun.Ready -> if ((pad.fire || buffered > 0f) && shots.count { it.mine } < MAX_SHOTS) {
                 val dx = cos(heading); val dy = sin(heading)
-                val bullet = Body(shipBody.x + dx * NOSE, shipBody.y + dy * NOSE, dx * SHOT_SPEED, dy * SHOT_SPEED, SHOT_R)
+                val bullet = Body(shipBody.x + dx * NOSE,
+                    shipBody.y + dy * NOSE,
+                    dx * SHOT_SPEED,
+                    dy * SHOT_SPEED,
+                    SHOT_R)
                 shots += Shot(bullet, SHOT_LIFE, true)
                 buffered = 0f
                 gun = Gun.Cooling(FIRE_GAP)

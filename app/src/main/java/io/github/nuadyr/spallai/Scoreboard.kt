@@ -1,5 +1,8 @@
 package io.github.nuadyr.spallai
-import androidx.compose.runtime.*
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 
 private const val EXTRA_SHIP = 10_000
 

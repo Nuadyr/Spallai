@@ -1,6 +1,10 @@
 package io.github.nuadyr.spallai
-import androidx.compose.runtime.*
-import kotlin.math.*
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.math.ceil
 
 private const val SUB_STEP = 1f / 240
 
@@ -90,7 +94,9 @@ class Game {
 
     private fun resolveSaucerCrash() {
         val saucer = saucerSpawn.saucer ?: return
-        val rock = rocks.firstOrNull { saucer.saucerCollision.touches(saucer.saucerBody, it.rockBody, it.rockPart) } ?: return
+        val rock = rocks.firstOrNull { saucer.saucerCollision.touches(saucer.saucerBody,
+            it.rockBody,
+            it.rockPart) } ?: return
         breakRock(rock, false)
         saucerSpawn.remove()
     }

@@ -1,4 +1,5 @@
 package io.github.nuadyr.spallai
+
 import androidx.compose.ui.graphics.Path
 
 class Rock(val rockBody: Body) {

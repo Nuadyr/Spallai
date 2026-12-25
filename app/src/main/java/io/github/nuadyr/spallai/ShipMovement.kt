@@ -1,5 +1,10 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val TURN = 4.8f
 private const val THRUST = 420f
@@ -36,7 +41,8 @@ class ShipMovement {
     /** Moves the ship to the spot furthest from every hazard. */
     fun respawn(shipBody: Body, hazards: List<Body>, arena: Arena) {
         val spot = (listOf(Vec(0.5f, 0.5f)) + matrix(LANES, ROWS, ::Vec)).maxBy { p ->
-            hazards.minOfOrNull { hypot(it.x - p.across * arena.w, it.y - p.down * arena.h) - it.reach } ?: Float.MAX_VALUE
+            hazards.minOfOrNull { hypot(it.x - p.across * arena.w,
+                it.y - p.down * arena.h) - it.reach } ?: Float.MAX_VALUE
         }
         place(shipBody, spot, arena)
         shipBody.mx = 0f; shipBody.my = 0f

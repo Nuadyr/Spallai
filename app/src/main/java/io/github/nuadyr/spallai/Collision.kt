@@ -1,5 +1,7 @@
 package io.github.nuadyr.spallai
-import kotlin.math.*
+
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Tests the shot's whole path this tick, as seen from the target. */
 fun shotHits(bullet: Body, target: Body, part: Part, turn: Float = 0f): Boolean {

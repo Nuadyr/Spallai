@@ -1,10 +1,18 @@
 package io.github.nuadyr.spallai
+
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
-import kotlin.math.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import kotlin.math.abs
+import kotlin.math.sin
 
 private const val LIGHTS = 5
 private const val LIGHT_HZ = 9f
@@ -24,7 +32,11 @@ class SaucerArt(palette: ColorScheme) {
     // Drawn in units of its radius, so stroke widths are divided to match.
     private val bigLine = Stroke(LINE / SAUCER_BIG, join = StrokeJoin.Round)
     private val smallLine = Stroke(LINE / SAUCER_SMALL, join = StrokeJoin.Round)
-    private val metal = Brush.verticalGradient(listOf(palette.onSurfaceVariant, palette.tertiary, palette.secondaryContainer), startY = METAL_TOP, endY = METAL_BOTTOM)
+    private val metal = Brush.verticalGradient(listOf(palette.onSurfaceVariant,
+        palette.tertiary,
+        palette.secondaryContainer),
+        startY = METAL_TOP,
+        endY = METAL_BOTTOM)
     private val discPath = DISC.toPath()
     private val domePath = DOME.toPath()
     private val glowPath = GLOW.toPath()
@@ -50,7 +62,9 @@ class SaucerArt(palette: ColorScheme) {
             for (i in 0 until LIGHTS) {
                 val x = LIGHT_FIRST_X + i * LIGHT_SPACING
                 val y = LIGHT_Y - x * x * LIGHT_SAG
-                drawCircle(if (i == lit) scheme.onBackground else scheme.onBackground.copy(alpha = DIM), LIGHT_R, Offset(x, y))
+                drawCircle(if (i == lit) scheme.onBackground else scheme.onBackground.copy(alpha = DIM),
+                    LIGHT_R,
+                    Offset(x, y))
             }
         }
     }

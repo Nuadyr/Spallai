@@ -4,7 +4,8 @@ object ShotCollision {
     fun cancel(shots: MutableList<Shot>) {
         for (i in shots.indices) for (j in i + 1 until shots.size) {
             val a = shots[i]; val b = shots[j]
-            if (a.mine != b.mine && a.life > 0f && b.life > 0f && meet(a.shotBody, b.shotBody)) { a.life = 0f; b.life = 0f }
+            if (a.mine != b.mine && a.life > 0f && b.life > 0f && meet(a.shotBody,
+                b.shotBody)) { a.life = 0f; b.life = 0f }
         }
         shots.removeAll { it.life <= 0f }
     }

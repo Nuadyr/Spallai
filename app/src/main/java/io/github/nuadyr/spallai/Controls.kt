@@ -1,9 +1,22 @@
 package io.github.nuadyr.spallai
+
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -21,7 +34,7 @@ private val padGap = 8.dp
 
 /** One touch surface for all buttons: a thumb can slide or drift without dropping input. */
 @Composable
-fun Controls(g: Game) {
+fun controls(g: Game) {
     var held by remember(g) { mutableIntStateOf(0) }
     Row(
         Modifier.fillMaxWidth().padding(padGap).height(padHeight).pointerInput(g) {
@@ -57,7 +70,12 @@ fun Controls(g: Game) {
                 Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.large)
                     .background(if (down) colors.primaryContainer else colors.secondaryContainer),
                 Alignment.Center,
-            ) { Text(stringResource(label), color = if (down) colors.onPrimaryContainer else colors.onSecondaryContainer) }
+            ) {
+                Text(
+                    stringResource(label),
+                    color = if (down) colors.onPrimaryContainer else colors.onSecondaryContainer,
+                )
+            }
         }
     }
 }

@@ -1,5 +1,10 @@
 package io.github.nuadyr.spallai
-import androidx.compose.ui.test.*
+
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TestFailurePolicy
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.junit.Test
 
@@ -14,7 +19,7 @@ class StartTest {
 
     @Test
     fun startIsShown() = runComposeUiTest(config = config) {
-        setContent { SpallaiTheme { App() } }
+        setContent { SpallaiTheme { app() } }
         onNodeWithText("Start").assertIsDisplayed()
     }
 }
