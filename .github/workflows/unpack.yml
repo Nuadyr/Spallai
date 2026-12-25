@@ -1,0 +1,209 @@
+name: unpack
+
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: 'Zip file to unpack (leave blank for all root *.zip files)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unpack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip unpack]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.WORKFLOW_TOKEN || github.token }}
+
+      - name: Unpack zip(s) and stage changes
+        env:
+          ZIP_INPUT: ${{ inputs.zip }}
+          PROCESSED_ZIPS: ${{ runner.temp }}/processed_zips.json
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import posixpath
+          import subprocess
+          import sys
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          repo = Path.cwd().resolve()
+          zip_input = os.environ.get("ZIP_INPUT", "").strip()
+          processed_file = Path(os.environ["PROCESSED_ZIPS"])
+
+          def normalize_rel(raw: str, label: str) -> str:
+              if not isinstance(raw, str):
+                  sys.exit(f"Invalid non-string path in {label}: {raw!r}")
+              if "\x00" in raw:
+                  sys.exit(f"Null byte in path in {label}: {raw!r}")
+              p = raw.replace("\\", "/")
+              if p.startswith("/") or (len(p) >= 2 and p[1] == ":" and p[0].isalpha()):
+                  sys.exit(f"Absolute path not allowed in {label}: {raw!r}")
+              norm = posixpath.normpath(p)
+              if norm in ("", ".", "..") or norm.startswith("../"):
+                  sys.exit(f"Path escapes repository root in {label}: {raw!r}")
+              if PurePosixPath(norm).parts[0] == ".git":
+                  sys.exit(f"Refusing to touch .git path in {label}: {raw!r}")
+              resolved = (repo / norm).resolve(strict=False)
+              if not resolved.is_relative_to(repo):
+                  sys.exit(f"Resolved path escapes repository root in {label}: {raw!r}")
+              return norm
+
+          def is_symlink_info(info: zipfile.ZipInfo) -> bool:
+              return (info.external_attr >> 16) & 0o170000 == 0o120000
+
+          def git_batch(args, paths):
+              for i in range(0, len(paths), 200):
+                  subprocess.run(["git", *args, "--", *paths[i:i + 200]], check=True)
+
+          # 1. Select target zip file(s)
+          if zip_input:
+              rel_zip = normalize_rel(zip_input, "zip input")
+              zp = repo / rel_zip
+              if not zp.is_file() or zp.is_symlink() or zp.suffix.lower() != ".zip":
+                  sys.exit(f"Specified zip file not found in repo: {rel_zip}")
+              targets = [rel_zip]
+          else:
+              targets = sorted(
+                  p.name for p in repo.iterdir()
+                  if p.is_file() and not p.is_symlink() and p.suffix.lower() == ".zip"
+              )
+
+          if not targets:
+              print("No zip files found to unpack.")
+              processed_file.write_text("[]", encoding="utf-8")
+              sys.exit(0)
+
+          target_set = set(targets)
+          plans = []
+
+          # 2. Validate every zip and delete.json before making any repo changes
+          for rel_zip in targets:
+              zp = repo / rel_zip
+              entries = []
+              deletions = []
+              with zipfile.ZipFile(zp, "r") as zf:
+                  bad = zf.testzip()
+                  if bad is not None:
+                      sys.exit(f"Corrupt entry {bad!r} in {rel_zip}")
+                  for info in zf.infolist():
+                      raw_name = info.filename.replace("\\", "/")
+                      if info.is_dir() or raw_name.endswith("/"):
+                          continue
+                      if is_symlink_info(info):
+                          sys.exit(f"Symlink entry not allowed in {rel_zip}: {info.filename!r}")
+                      rel = normalize_rel(raw_name, rel_zip)
+                      if rel in target_set:
+                          sys.exit(f"Zip entry conflicts with target zip in {rel_zip}: {rel!r}")
+                      if rel == "delete.json":
+                          try:
+                              data = json.loads(zf.read(info).decode("utf-8"))
+                          except Exception as exc:
+                              sys.exit(f"Invalid delete.json in {rel_zip}: {exc}")
+                          if not isinstance(data, list):
+                              sys.exit(f"delete.json in {rel_zip} must be a JSON array of repo filepaths.")
+                          for item in data:
+                              d_rel = normalize_rel(item, f"{rel_zip}:delete.json")
+                              if d_rel in target_set:
+                                  sys.exit(f"delete.json cannot reference target zip: {d_rel!r}")
+                              deletions.append(d_rel)
+                          continue
+                      entries.append((info, rel))
+              plans.append((rel_zip, deletions, entries))
+
+          # 3. Apply delete.json deletions, then extract zip entries
+          touched = set()
+          for rel_zip, deletions, entries in plans:
+              print(f"Processing {rel_zip} ({len(entries)} file(s), {len(deletions)} deletion(s))")
+              for d_rel in deletions:
+                  dest = repo / d_rel
+                  if dest.is_dir() and not dest.is_symlink():
+                      print(f"::warning::Skipping directory in delete.json: {d_rel}")
+                      continue
+                  if dest.is_file() or dest.is_symlink():
+                      dest.unlink()
+                      touched.add(d_rel)
+                      print(f"  deleted: {d_rel}")
+                  else:
+                      print(f"::warning::Path in delete.json does not exist: {d_rel}")
+
+              with zipfile.ZipFile(repo / rel_zip, "r") as zf:
+                  for info, rel in entries:
+                      dest = repo / rel
+                      if dest.is_dir() and not dest.is_symlink():
+                          sys.exit(f"Cannot overwrite directory with file from {rel_zip}: {rel}")
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      if dest.is_symlink():
+                          dest.unlink()
+                      dest.write_bytes(zf.read(info))
+                      if info.create_system == 3:
+                          exec_bits = (info.external_attr >> 16) & 0o111
+                          if exec_bits:
+                              os.chmod(dest, 0o644 | exec_bits)
+                      touched.add(rel)
+
+          # 4. Stage only paths touched by the zip(s) and delete.json
+          to_add = sorted(r for r in touched if (repo / r).is_file() or (repo / r).is_symlink())
+          to_rm = sorted(r for r in touched if r not in to_add)
+
+          if to_add:
+              git_batch(["add"], to_add)
+          if to_rm:
+              git_batch(["rm", "-f", "--ignore-unmatch"], to_rm)
+
+          processed_file.write_text(json.dumps(targets), encoding="utf-8")
+          PY
+
+      - name: Delete processed zip(s) and commit
+        env:
+          PROCESSED_ZIPS: ${{ runner.temp }}/processed_zips.json
+        run: |
+          if [ ! -f "$PROCESSED_ZIPS" ]; then
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          repo = Path.cwd().resolve()
+          targets = json.loads(Path(os.environ["PROCESSED_ZIPS"]).read_text(encoding="utf-8"))
+          if not targets:
+              raise SystemExit(0)
+
+          for rel_zip in targets:
+              subprocess.run(["git", "rm", "-f", "--ignore-unmatch", "--", rel_zip], check=True)
+              zp = repo / rel_zip
+              if zp.is_file() or zp.is_symlink():
+                  zp.unlink()
+              print(f"Removed processed zip: {rel_zip}")
+
+          diff_rc = subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode
+          if diff_rc == 0:
+              print("No changes to commit.")
+              raise SystemExit(0)
+          if diff_rc != 1:
+              raise SystemExit(f"git diff failed with exit code {diff_rc}")
+
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+          msg = f"Unpack {', '.join(targets)} [skip unpack]"
+          subprocess.run(["git", "commit", "-m", msg], check=True)
+          subprocess.run(["git", "push"], check=True)
+          PY
