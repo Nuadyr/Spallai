@@ -20,6 +20,9 @@ android {
         }
     }
     buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         signingConfig = signingConfigs.findByName("ci") ?: signingConfigs.getByName("debug")
     }
     buildFeatures { compose = true }
