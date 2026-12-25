@@ -120,7 +120,13 @@ jobs:
                               d_rel = normalize_rel(item, f"{rel_zip}:delete.json")
                               if d_rel in target_set:
                                   sys.exit(f"delete.json cannot reference target zip: {d_rel!r}")
+                              if d_rel.startswith(".github/workflows/"):
+                                  print(f"::warning::Skipping workflow file in delete.json: {d_rel}")
+                                  continue
                               deletions.append(d_rel)
+                          continue
+                      if rel.startswith(".github/workflows/"):
+                          print(f"::warning::Skipping workflow file: {rel}")
                           continue
                       entries.append((info, rel))
               plans.append((rel_zip, deletions, entries))
