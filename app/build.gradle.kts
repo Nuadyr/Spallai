@@ -26,6 +26,8 @@ android {
         signingConfig = signingConfigs.findByName("ci") ?: signingConfigs.getByName("debug")
     }
     buildFeatures { compose = true }
+    // This AndroidX library is used as shipped, so there is nothing to strip.
+    packaging.jniLibs.keepDebugSymbols.add("**/libandroidx.graphics.path.so")
 }
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.12.00")

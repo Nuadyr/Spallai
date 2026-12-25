@@ -6,19 +6,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 
-private fun c(v: Long) = Color(0xFF000000 or v)
+private const val OPAQUE = 0xFF000000
+private fun rgb(value: Long) = Color(OPAQUE or value)
 private val light = lightColorScheme(
-    primary = c(0x223D55), onPrimary = c(0xFFFFFF), primaryContainer = c(0xCFCFE7), onPrimaryContainer = c(0x193142),
-    secondaryContainer = c(0xE9EAEC), onSecondaryContainer = c(0x2C2C30), background = c(0xF5F6F7), onBackground = c(0x111213),
-    surfaceContainerHigh = c(0xE2E3E6), onSurface = c(0x111213), onSurfaceVariant = c(0x43444B), tertiary = c(0x4A61A6))
+    primary = rgb(0x223D55), onPrimary = rgb(0xFFFFFF), primaryContainer = rgb(0xCFCFE7), onPrimaryContainer = rgb(0x193142),
+    secondaryContainer = rgb(0xE9EAEC), onSecondaryContainer = rgb(0x2C2C30), background = rgb(0xF5F6F7), onBackground = rgb(0x111213),
+    surfaceContainerHigh = rgb(0xE2E3E6), onSurface = rgb(0x111213), onSurfaceVariant = rgb(0x43444B), tertiary = rgb(0x4A61A6))
 private val dark = darkColorScheme(
-    primary = c(0xBBBBDD), onPrimary = c(0x111213), primaryContainer = c(0x193142), onPrimaryContainer = c(0xCFCFE7),
-    secondaryContainer = c(0x2C2C30), onSecondaryContainer = c(0xCDCAC1), background = c(0x111213), onBackground = c(0xCDCAC1),
-    surfaceContainerHigh = c(0x2C2C30), onSurface = c(0xCDCAC1), onSurfaceVariant = c(0xBEBBB2), tertiary = c(0x8E90C7))
+    primary = rgb(0xBBBBDD), onPrimary = rgb(0x111213), primaryContainer = rgb(0x193142), onPrimaryContainer = rgb(0xCFCFE7),
+    secondaryContainer = rgb(0x2C2C30), onSecondaryContainer = rgb(0xCDCAC1), background = rgb(0x111213), onBackground = rgb(0xCDCAC1),
+    surfaceContainerHigh = rgb(0x2C2C30), onSurface = rgb(0xCDCAC1), onSurfaceVariant = rgb(0xBEBBB2), tertiary = rgb(0x8E90C7))
+
+private val appTypography = Typography().let {
+    it.copy(titleLarge = it.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold))
+}
 
 @Composable
 fun SpallaiTheme(content: @Composable () -> Unit) {
-    val base = Typography()
-    fun TextStyle() = base.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
-    MaterialTheme(if (isSystemInDarkTheme()) dark else light, typography = base.copy(titleLarge = TextStyle()), content = content)
+    MaterialTheme(if (isSystemInDarkTheme()) dark else light, typography = appTypography, content = content)
 }

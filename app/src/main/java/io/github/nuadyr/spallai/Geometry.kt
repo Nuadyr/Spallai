@@ -9,6 +9,11 @@ private const val BOB = 0.08f
 private const val TILT = 0.3f
 private const val STEPS = 16
 private const val PER_CURVE = 6
+const val FULL_TURN_DEG = 360f
+private const val SHIP_NOSE_X = 13f
+private const val SHIP_TAIL_X = -4f
+private const val WING_LENGTH = 11f
+private const val WING_ANGLE = 2.3f
 
 fun ufoBob(t: Float, r: Float) = sin(t * BOB_RATE) * r * BOB
 /** Degrees. */
@@ -17,7 +22,7 @@ fun ufoTilt(vy: Float) = vy * TILT
 /** Closed outline as x,y pairs. Drawing and collision share these points. */
 class Poly(val pts: FloatArray, val pad: Float = EDGE) {
     val size get() = pts.size / 2
-    val reach by lazy { (0 until size).maxOfOrNull { hypot(pts[it * 2], pts[it * 2 + 1]) } ?: 0f }
+    val extent by lazy { (0 until size).maxOfOrNull { hypot(pts[it * 2], pts[it * 2 + 1]) } ?: 0f }
 
     fun placeInto(out: Poly, scale: Float, radians: Float, dy: Float) {
         val c = cos(radians) * scale; val s = sin(radians) * scale
@@ -102,7 +107,9 @@ private fun curves(vararg p: Float): Poly {
 }
 
 val NONE = Poly(FloatArray(0))
-val HULL = Poly(floatArrayOf(13f, 0f, 11f * cos(2.3f), 11f * sin(2.3f), -4f, 0f, 11f * cos(2.3f), -11f * sin(2.3f)))
+private val WING_X = WING_LENGTH * cos(WING_ANGLE)
+private val WING_Y = WING_LENGTH * sin(WING_ANGLE)
+val HULL = Poly(floatArrayOf(SHIP_NOSE_X, 0f, WING_X, WING_Y, SHIP_TAIL_X, 0f, WING_X, -WING_Y))
 val DISC = curves(-1.3f, 0.02f, -0.8f, -0.45f, 0.8f, -0.45f, 1.3f, 0.02f, 0.8f, 0.52f, -0.8f, 0.52f, -1.3f, 0.02f)
 val DOME = curves(-0.55f, -0.24f, -0.5f, -0.95f, 0.5f, -0.95f, 0.55f, -0.24f, 0.3f, -0.12f, -0.3f, -0.12f, -0.55f, -0.24f)
 
@@ -127,7 +134,7 @@ val GLOW = Poly(FloatArray(GLOW_POINTS * 2) {
 }, 0f)
 
 /** A shape at the start and end of a tick, placed around its own centre. */
-class Part(var was: Poly, var now: Poly)
+class Part(val was: Poly, val now: Poly)
 
 /**
  * True if b touched a at any moment of a tick: a corner of one must cross or near an edge of the other.

@@ -1,4 +1,5 @@
 package io.github.nuadyr.spallai
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,6 +32,12 @@ private const val BADGE_POINTS = 6
 private const val BADGE_ROUNDING = 0.2f
 private const val STAR_INNER = 0.6f
 private const val MORPH_MS = 600
+private const val PREFS_NAME = "spallai"
+private const val BEST_KEY = "best"
+private const val NANOS_PER_SECOND = 1e9f
+/** A stalled frame advances the game by no more than this. */
+private const val MAX_FRAME_SECONDS = 1 / 30f
+private const val LAST_LIFE = 1
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,14 +49,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun App() {
-    val prefs = LocalContext.current.getSharedPreferences("spallai", 0)
+    val prefs = LocalContext.current.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     var game by remember { mutableStateOf<Game?>(null) }
-    var best by remember { mutableIntStateOf(prefs.getInt("best", 0)) }
+    var best by remember { mutableIntStateOf(prefs.getInt(BEST_KEY, 0)) }
     // Recompose only when this flips, not on every BREAK/PLAY phase change.
     val over by remember { computedStateOf { game?.over == true } }
     LaunchedEffect(over) {
         val score = game?.score ?: 0
-        if (over && score > best) { best = score; prefs.edit().putInt("best", best).apply() }
+        if (over && score > best) { best = score; prefs.edit().putInt(BEST_KEY, best).apply() }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -75,7 +82,7 @@ fun App() {
 private fun Play(g: Game, best: Int) {
     LaunchedEffect(g) {
         var last = withFrameNanos { it }
-        while (!g.over) withFrameNanos { g.step(((it - last) / 1e9f).coerceAtMost(1 / 30f)); last = it }
+        while (!g.over) withFrameNanos { g.step(((it - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS)); last = it }
     }
     val over by remember(g) { computedStateOf { g.over } }
     val colors = MaterialTheme.colorScheme
@@ -126,6 +133,6 @@ private fun GameOver(restart: () -> Unit) {
 private fun Hud(g: Game, best: Int) {
     Row(Modifier.fillMaxWidth().padding(spaceSmall), Arrangement.SpaceBetween) {
         Text(stringResource(R.string.hud, g.score, maxOf(best, g.score)))
-        Text(if (g.lives == 1) stringResource(R.string.last) else stringResource(R.string.lives, g.lives))
+        Text(if (g.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives, g.lives))
     }
 }

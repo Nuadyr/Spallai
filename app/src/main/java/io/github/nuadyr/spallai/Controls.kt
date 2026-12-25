@@ -10,11 +10,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-private const val LEFT = 0
-private const val RIGHT = 1
-private const val JUMP = 2
-private const val THRUST = 3
-private const val FIRE = 4
+private const val PAD_LEFT = 0
+private const val PAD_RIGHT = 1
+private const val PAD_JUMP = 2
+private const val PAD_THRUST = 3
+private const val PAD_FIRE = 4
 private val labels = intArrayOf(R.string.left, R.string.right, R.string.jump, R.string.thrust, R.string.fire)
 private val padHeight = 80.dp
 private val padGap = 8.dp
@@ -34,16 +34,16 @@ fun Controls(g: Game) {
                             val i = (change.position.x * labels.size / size.width).toInt().coerceIn(0, labels.lastIndex)
                             next = next or (1 shl i)
                             // Jump is tap only, so sliding across it cannot trigger it.
-                            if (i == JUMP && change.changedToDown()) g.jump()
+                            if (i == PAD_JUMP && change.changedToDown()) g.jump()
                         }
                         change.consume()
                     }
                     fun on(i: Int) = next and (1 shl i) != 0
-                    g.input.left = on(LEFT)
-                    g.input.right = on(RIGHT)
-                    g.input.thrust = on(THRUST)
-                    g.input.fire = on(FIRE)
-                    if (on(FIRE) && held and (1 shl FIRE) == 0) g.fire()
+                    g.input.left = on(PAD_LEFT)
+                    g.input.right = on(PAD_RIGHT)
+                    g.input.thrust = on(PAD_THRUST)
+                    g.input.fire = on(PAD_FIRE)
+                    if (on(PAD_FIRE) && held and (1 shl PAD_FIRE) == 0) g.fire()
                     held = next
                 }
             }
