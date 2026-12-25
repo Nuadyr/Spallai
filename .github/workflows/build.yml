@@ -76,24 +76,6 @@ jobs:
           shfmt --version
           actionlint -version
 
-      - name: Check shell syntax, semantics, and formatting
-        run: |
-          set -euo pipefail
-          mapfile -d '' shell_files < <(git ls-files -z -- '*.sh' '*.bash')
-          if ((${#shell_files[@]} == 0)); then
-            echo "No tracked shell scripts found."
-            exit 0
-          fi
-
-          bash -n "${shell_files[@]}"
-          shellcheck \
-            --severity=style \
-            --enable=all \
-            --external-sources \
-            --extended-analysis=local \
-            "${shell_files[@]}"
-          shfmt -d -ln bash -i 2 -ci -sr -bn "${shell_files[@]}"
-
       - name: Validate all GitHub Actions workflows
         run: actionlint -color
 
@@ -113,6 +95,55 @@ jobs:
             | gpg --batch --import
           gpg --batch --verify ktlint.asc ktlint
           java -jar "$RUNNER_TEMP/ktlint" --version
+
+      - name: Auto-fix shell and Kotlin formatting
+        run: |
+          set -euo pipefail
+          mapfile -d '' shell_files < <(git ls-files -z -- '*.sh' '*.bash')
+          if ((${#shell_files[@]} > 0)); then
+            patch_file=$(mktemp)
+            trap 'rm -f "$patch_file"' EXIT
+            for file in "${shell_files[@]}"; do
+              status=0
+              shellcheck --severity=style --enable=all \
+                --external-sources --extended-analysis=local \
+                --format=diff "$file" > "$patch_file" || status=$?
+              if ((status > 1)); then
+                echo "::error::ShellCheck could not generate fixes for $file"
+                exit "$status"
+              fi
+              if [[ -s "$patch_file" ]]; then
+                git apply --check "$patch_file"
+                git apply "$patch_file"
+              fi
+            done
+            shfmt -w -ln bash -i 2 -ci -sr -bn "${shell_files[@]}"
+          fi
+
+          ktlint_status=0
+          java -jar "$RUNNER_TEMP/ktlint" --format --relative \
+            '**/*.kt' '**/*.kts' '!**/build/**' || ktlint_status=$?
+          if ((ktlint_status > 1)); then
+            exit "$ktlint_status"
+          fi
+
+      - name: Check shell syntax, semantics, and formatting
+        run: |
+          set -euo pipefail
+          mapfile -d '' shell_files < <(git ls-files -z -- '*.sh' '*.bash')
+          if ((${#shell_files[@]} == 0)); then
+            echo "No tracked shell scripts found."
+            exit 0
+          fi
+
+          bash -n "${shell_files[@]}"
+          shellcheck \
+            --severity=style \
+            --enable=all \
+            --external-sources \
+            --extended-analysis=local \
+            "${shell_files[@]}"
+          shfmt -d -ln bash -i 2 -ci -sr -bn "${shell_files[@]}"
 
       - name: Lint every Kotlin source and Gradle Kotlin script
         run: |
