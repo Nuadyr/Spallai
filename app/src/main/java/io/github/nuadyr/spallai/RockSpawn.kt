@@ -22,7 +22,7 @@ class RockSpawn {
                 if (breakLeft <= 0f) { spawnWave(rocks, bags, arena); return Phase.PLAY }
             }
             Phase.PLAY -> if (rocks.isEmpty()) { breakLeft = WAVE_BREAK; return Phase.BREAK }
-            Phase.OVER -> Unit
+            Phase.OVER -> {}
         }
         return null
     }
