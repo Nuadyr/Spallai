@@ -63,6 +63,7 @@ class Game {
         resolveShots()
         resolveSaucerCrash()
         resolveShipCrash()
+        resolveRockCrashes()
     }
 
     private fun stepSaucer(dt: Float) {
@@ -112,6 +113,11 @@ class Game {
             saucerSpawn.remove()
             die()
         }
+    }
+
+    private fun resolveRockCrashes() {
+        RockCrash.resolve(rocks, arena)
+        for (i in rocks.lastIndex downTo 0) if (rocks[i].broken) breakRock(rocks[i], false)
     }
 
     private fun breakRock(rock: Rock, scored: Boolean) {
