@@ -4,7 +4,7 @@ package io.github.nuadyr.spallai
 private const val BIG_OVER = 30f
 private const val MID_OVER = 15f
 private const val SPLIT_OVER = 10f
-private const val SHRINK = 2f
+const val SHRINK = 2f
 private const val PIECES = 2
 private const val SCORE_ROCK_BIG = 20
 private const val SCORE_ROCK_MID = 50
