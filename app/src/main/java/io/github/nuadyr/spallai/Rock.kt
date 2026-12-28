@@ -7,10 +7,12 @@ class Rock(val rockBody: Body) {
     /** Speed it was made with, before any bounce. */
     val baseSpeed = hypot(rockBody.vx, rockBody.vy)
     var boosts = 0
-    /** False until first clear of other rocks, so the pieces of a split do not break each other. */
-    var solid = false
+    /** True until its first crash check. */
+    var fresh = true
+    /** Speed as the current crash check began. */
+    var pace = 0f
     var broken = false
-    /** Rocks still in contact since the last crash with them. */
+    /** Rocks to ignore until the two part: already crashed, or born touching. */
     val held = mutableSetOf<Rock>()
     private val across = List(rockBody.shape.size) { rockBody.shape.pts[it * 2] }
     private val down = List(rockBody.shape.size) { rockBody.shape.pts[it * 2 + 1] }

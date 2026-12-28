@@ -15,23 +15,40 @@ private const val STILL = 0.001f
 object RockCrash {
     /** Bounces rocks that have just met and marks the ones the caller must break. */
     fun resolve(rocks: List<Rock>, arena: Arena) {
-        settle(rocks)
+        admit(rocks)
+        for (i in rocks.indices) rocks[i].pace = hypot(rocks[i].rockBody.vx, rocks[i].rockBody.vy)
+        // Breaks first, so every rock in a pile-up counts and none bounces off a rock that is going.
+        sweep(rocks, arena, sameSize = false)
+        sweep(rocks, arena, sameSize = true)
+    }
+
+    /** Rocks born touching, such as the pieces of a split, ignore each other until they part. */
+    private fun admit(rocks: List<Rock>) {
         for (i in rocks.indices) for (j in i + 1 until rocks.size) {
             val a = rocks[i]
             val b = rocks[j]
-            if (ready(a, arena) && ready(b, arena)) check(a, b)
+            if (a.fresh && b.fresh && touch(a, b)) hold(a, b)
+        }
+        for (i in rocks.indices) rocks[i].fresh = false
+    }
+
+    private fun sweep(rocks: List<Rock>, arena: Arena, sameSize: Boolean) {
+        for (i in rocks.indices) for (j in i + 1 until rocks.size) {
+            val a = rocks[i]
+            val b = rocks[j]
+            if ((a.rockBody.r == b.rockBody.r) == sameSize && onScreen(a, arena) && onScreen(b, arena)) check(a, b)
         }
     }
 
-    /** A new rock turns solid once it stands clear of all the others. */
-    private fun settle(rocks: List<Rock>) {
-        for (i in rocks.indices) {
-            val rock = rocks[i]
-            if (!rock.solid) rock.solid = rocks.none { it !== rock && touch(rock, it) }
-        }
+    private fun hold(a: Rock, b: Rock) {
+        a.held.add(b)
+        b.held.add(a)
     }
 
-    private fun ready(rock: Rock, arena: Arena) = rock.solid && !rock.broken && onScreen(rock, arena)
+    private fun part(a: Rock, b: Rock) {
+        a.held.remove(b)
+        b.held.remove(a)
+    }
 
     /** True while any part of the outline shows. A rock entirely off screen cannot crash. */
     private fun onScreen(rock: Rock, arena: Arena): Boolean {
@@ -42,25 +59,44 @@ object RockCrash {
 
     private fun touch(a: Rock, b: Rock) = touching(a.rockBody, a.rockPart, b.rockBody, b.rockPart)
 
-    /** One contact counts once: the pair must part before they can crash again. */
+    /** One contact counts once: the pair must part, or be knocked by another rock, to crash again. */
     private fun check(a: Rock, b: Rock) {
-        if (!touch(a, b)) a.held.remove(b) else if (b !in a.held && meet(a, b)) a.held.add(b)
+        if (!touch(a, b)) {
+            part(a, b)
+        } else if (b !in a.held) {
+            meet(a, b)
+        }
     }
 
-    /** Returns false if the rocks are not moving into each other. */
-    private fun meet(a: Rock, b: Rock): Boolean {
+    /** Different sizes break on any contact. Equal sizes bounce only if moving into each other. */
+    private fun meet(a: Rock, b: Rock) {
         val va = a.rockBody
         val vb = b.rockBody
-        val n = contactNormal(va, vb)
-        val closing = (va.vx - vb.vx) * n.across + (va.vy - vb.vy) * n.down
-        if (closing >= 0f) return false
         if (va.r != vb.r) {
             a.broken = true
             b.broken = true
-        } else {
-            knock(a, b, n, closing)
+            return
         }
-        return true
+        if (a.broken || b.broken) return
+        val n = contactNormal(va, vb)
+        val closing = (va.vx - vb.vx) * n.across + (va.vy - vb.vy) * n.down
+        if (closing >= 0f) return
+        knock(a, b, n, closing)
+        rearm(a)
+        rearm(b)
+        hold(a, b)
+    }
+
+    /** A knock changes a rock's course, so it may now be heading back into a rock it already met. */
+    private fun rearm(rock: Rock) {
+        rock.held.filter { it.rockBody.r == rock.rockBody.r || heading(rock, it) }.forEach { part(rock, it) }
+    }
+
+    /** True if the two centres are closing. */
+    private fun heading(a: Rock, b: Rock): Boolean {
+        val va = a.rockBody
+        val vb = b.rockBody
+        return (va.vx - vb.vx) * (va.x - vb.x) + (va.vy - vb.vy) * (va.y - vb.y) < 0f
     }
 
     /**
@@ -72,8 +108,8 @@ object RockCrash {
         val vb = b.rockBody
         val headA = Vec(va.vx - closing * n.across, va.vy - closing * n.down)
         val headB = Vec(vb.vx + closing * n.across, vb.vy + closing * n.down)
-        // Compare before either rock changes speed.
-        val lead = hypot(va.vx, va.vy) - hypot(vb.vx, vb.vy)
+        // Speeds from before this check, so the order of a pile-up cannot decide who breaks.
+        val lead = a.pace - b.pace
         if (lead < -SPEED_TIE) a.broken = true else launch(a, headA, n, b)
         if (lead > SPEED_TIE) b.broken = true else launch(b, headB, Vec(-n.across, -n.down), a)
         if (!a.broken && !b.broken) separate(va, vb, n)
