@@ -1,10 +1,16 @@
-plugins { id("com.android.application"); id("org.jetbrains.kotlin.plugin.compose") }
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
 android {
     namespace = "io.github.nuadyr.spallai"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "io.github.nuadyr.spallai"
-        minSdk = 35; targetSdk = 37; versionCode = 1; versionName = "0.1"
+        minSdk = 35
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val ks = System.getenv("KS_FILE")
@@ -31,7 +37,8 @@ android {
 }
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.12.00")
-    implementation(bom); androidTestImplementation(bom)
+    implementation(bom)
+    androidTestImplementation(bom)
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")

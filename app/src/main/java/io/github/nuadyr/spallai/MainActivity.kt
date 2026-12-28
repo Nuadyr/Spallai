@@ -69,6 +69,7 @@ private const val MORPH_MS = 600
 private const val PREFS_NAME = "spallai"
 private const val BEST_KEY = "best"
 private const val NANOS_PER_SECOND = 1e9f
+
 /** A stalled frame advances the game by no more than this. */
 private const val MAX_FRAME_SECONDS = 1 / 30f
 private const val LAST_LIFE = 1
@@ -77,12 +78,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SpallaiTheme { app() } }
+        setContent { SpallaiTheme { App() } }
     }
 }
 
 @Composable
-fun app() {
+fun App() {
     val prefs = LocalContext.current.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     var game by remember { mutableStateOf<Game?>(null) }
     var best by remember { mutableIntStateOf(prefs.getInt(BEST_KEY, 0)) }
@@ -90,7 +91,10 @@ fun app() {
     val over by remember { computedStateOf { game?.over == true } }
     LaunchedEffect(over) {
         val score = game?.scoreboard?.score ?: 0
-        if (over && score > best) { best = score; prefs.edit().putInt(BEST_KEY, best).apply() }
+        if (over && score > best) {
+            best = score
+            prefs.edit().putInt(BEST_KEY, best).apply()
+        }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -101,13 +105,17 @@ fun app() {
                     Spacer(Modifier.height(spaceLarge))
                     Button({ game = Game() }) { Text(stringResource(R.string.start)) }
                 }
-            } else key(g) { play(g, best) }
+            } else {
+                key(g) { Play(g, best) }
+            }
             Box(Modifier.align(Alignment.Center)) {
                 // Lives outside key(g), so the card can fade out after the game is replaced.
-                CapturedAnimatedVisibility(visible = over,
+                CapturedAnimatedVisibility(
+                    visible = over,
                     enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut()) {
-                    gameOver { game = Game() }
+                    exit = fadeOut() + scaleOut(),
+                ) {
+                    GameOver { game = Game() }
                 }
             }
         }
@@ -115,55 +123,77 @@ fun app() {
 }
 
 @Composable
-private fun play(g: Game, best: Int) {
+private fun Play(
+    g: Game,
+    best: Int,
+) {
     LaunchedEffect(g) {
         var last = withFrameNanos { it }
-        while (!g.over) withFrameNanos {
-            g.step(((it - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS))
-            last = it
+        while (!g.over) {
+            withFrameNanos {
+                g.step(((it - last) / NANOS_PER_SECOND).coerceAtMost(MAX_FRAME_SECONDS))
+                last = it
+            }
         }
     }
     val over by remember(g) { computedStateOf { g.over } }
     val colors = MaterialTheme.colorScheme
     val art = remember(colors) { Art(colors) }
     // Added only at game over, so play pays no blur cost.
-    val blur = if (over) Modifier.blur {
-        blurRadiusSpec = BlurRadiusSpec.linearGradient(
-            start = DpOffset.Zero,
-            end = DpOffset(0.dp, size.height),
-            stops = listOf(BlurStop(fraction = 0f, radius = 0.dp), BlurStop(fraction = 1f, radius = blurMax)),
-        )
-    } else Modifier
+    val blur =
+        if (over) {
+            Modifier.blur {
+                blurRadiusSpec =
+                    BlurRadiusSpec.linearGradient(
+                        start = DpOffset.Zero,
+                        end = DpOffset(0.dp, size.height),
+                        stops = listOf(BlurStop(fraction = 0f, radius = 0.dp), BlurStop(fraction = 1f, radius = blurMax)),
+                    )
+            }
+        } else {
+            Modifier
+        }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        hud(g, best)
+        Hud(g, best)
         Canvas(
-            Modifier.weight(1f).fillMaxWidth().clipToBounds().then(blur)
-                .preferredFrameRate(FrameRateCategory.High)
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clipToBounds()
+                .then(blur)
+                .preferredFrameRate(FrameRateCategory.High),
         ) {
             g.frame
             val k = size.width / g.arena.w
             g.arena.h = size.height / k
             scale(k, Offset.Zero) { with(art) { scene(g) } }
         }
-        controls(g)
+        Controls(g)
     }
 }
 
 @Composable
-private fun gameOver(restart: () -> Unit) {
+private fun GameOver(restart: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(MORPH_MS)) }
-    val badge = remember {
-        MorphPolygonShape(
-            start = PolygonShape.regularPolygon(numVertices = BADGE_POINTS,
-                rounding = CornerRounding.fraction(BADGE_ROUNDING)),
-            end = PolygonShape.star(numPoints = BADGE_POINTS,
-                innerRadiusRatio = STAR_INNER,
-                outerRounding = CornerRounding.fraction(BADGE_ROUNDING)),
-            progress = { progress.value },
-        )
-    }
+    val badge =
+        remember {
+            MorphPolygonShape(
+                start =
+                    PolygonShape.regularPolygon(
+                        numVertices = BADGE_POINTS,
+                        rounding = CornerRounding.fraction(BADGE_ROUNDING),
+                    ),
+                end =
+                    PolygonShape.star(
+                        numPoints = BADGE_POINTS,
+                        innerRadiusRatio = STAR_INNER,
+                        outerRounding = CornerRounding.fraction(BADGE_ROUNDING),
+                    ),
+                progress = { progress.value },
+            )
+        }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainerHigh) {
         Column(Modifier.padding(spaceLarge), Arrangement.spacedBy(spaceSmall), Alignment.CenterHorizontally) {
             Box(Modifier.size(badgeSize).clip(badge).background(colors.primaryContainer))
@@ -175,10 +205,21 @@ private fun gameOver(restart: () -> Unit) {
 
 /** Separate so that score changes redraw only this row. */
 @Composable
-private fun hud(g: Game, best: Int) {
+private fun Hud(
+    g: Game,
+    best: Int,
+) {
     Row(Modifier.fillMaxWidth().padding(spaceSmall), Arrangement.SpaceBetween) {
         Text(stringResource(R.string.hud, g.scoreboard.score, maxOf(best, g.scoreboard.score)))
-        Text(if (g.ship.shipHealth.lives == LAST_LIFE) stringResource(R.string.last) else stringResource(R.string.lives,
-            g.ship.shipHealth.lives))
+        Text(
+            if (g.ship.shipHealth.lives == LAST_LIFE) {
+                stringResource(R.string.last)
+            } else {
+                stringResource(
+                    R.string.lives,
+                    g.ship.shipHealth.lives,
+                )
+            },
+        )
     }
 }

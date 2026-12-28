@@ -7,7 +7,13 @@ import androidx.compose.runtime.setValue
 private const val START_LIVES = 3
 private const val SAFE_TIME = 2f
 
-private sealed interface Blink { data object Down : Blink; class Up(var safeLeft: Float) : Blink }
+private sealed interface Blink {
+    data object Down : Blink
+
+    class Up(
+        var safeLeft: Float,
+    ) : Blink
+}
 
 class ShipHealth {
     var lives by mutableIntStateOf(START_LIVES)
@@ -15,10 +21,13 @@ class ShipHealth {
     private var blink: Blink = Blink.Up(SAFE_TIME)
 
     val blinkLeft get() = (blink as? Blink.Up)?.safeLeft ?: 0f
+
     /** Nothing can hit the ship while it is blinking. */
     val exposed get() = blink == Blink.Down
 
-    fun gain() { lives++ }
+    fun gain() {
+        lives++
+    }
 
     /** Takes a life and starts blinking. True if that was the last one. */
     fun lose(): Boolean {
@@ -30,6 +39,8 @@ class ShipHealth {
     fun step(dt: Float) {
         val s = blink as? Blink.Up ?: return
         s.safeLeft -= dt
-        if (s.safeLeft <= 0f) blink = Blink.Down
+        if (s.safeLeft <= 0f) {
+            blink = Blink.Down
+        }
     }
 }

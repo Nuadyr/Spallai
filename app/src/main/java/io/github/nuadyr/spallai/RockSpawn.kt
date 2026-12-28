@@ -15,33 +15,71 @@ class RockSpawn {
     private var breakLeft = 0f
 
     /** Runs the wave clock. Returns the phase to enter, or null to stay. */
-    fun step(dt: Float, current: Phase, rocks: MutableList<Rock>, bags: Bags, arena: Arena): Phase? {
+    fun step(
+        dt: Float,
+        current: Phase,
+        rocks: MutableList<Rock>,
+        bags: Bags,
+        arena: Arena,
+    ): Phase? {
         when (current) {
             Phase.BREAK -> {
                 breakLeft -= dt
-                if (breakLeft <= 0f) { spawnWave(rocks, bags, arena); return Phase.PLAY }
+                if (breakLeft <= 0f) {
+                    spawnWave(rocks, bags, arena)
+                    return Phase.PLAY
+                }
             }
-            Phase.PLAY -> if (rocks.isEmpty()) { breakLeft = WAVE_BREAK; return Phase.BREAK }
+
+            Phase.PLAY -> {
+                if (rocks.isEmpty()) {
+                    breakLeft = WAVE_BREAK
+                    return Phase.BREAK
+                }
+            }
+
             Phase.OVER -> {}
         }
         return null
     }
 
-    private fun spawnWave(rocks: MutableList<Rock>, bags: Bags, arena: Arena) {
+    private fun spawnWave(
+        rocks: MutableList<Rock>,
+        bags: Bags,
+        arena: Arena,
+    ) {
         repeat(min(WAVE_BASE + wave * WAVE_GROWTH, WAVE_CAP)) {
             val (side, at) = bags.rockEdge.draw()
-            val x = when (side) { Side.LEFT -> -ROCK_BIG; Side.RIGHT -> arena.w + ROCK_BIG; else -> at * arena.w }
-            val y = when (side) { Side.TOP -> -ROCK_BIG; Side.BOTTOM -> arena.h + ROCK_BIG; else -> at * arena.h }
+            val x =
+                when (side) {
+                    Side.LEFT -> -ROCK_BIG;
+                    Side.RIGHT -> arena.w + ROCK_BIG;
+                    else -> at * arena.w
+                }
+            val y =
+                when (side) {
+                    Side.TOP -> -ROCK_BIG;
+                    Side.BOTTOM -> arena.h + ROCK_BIG;
+                    else -> at * arena.h
+                }
             rocks += newRock(x, y, bags.rockVelocity.draw(), ROCK_BIG, bags)
         }
         wave++
     }
 
-    fun newRock(x: Float, y: Float, v: Vec, r: Float, bags: Bags): Rock {
-        val pts = FloatArray(ROCK_CORNERS * 2)
+    fun newRock(
+        x: Float,
+        y: Float,
+        v: Vec,
+        r: Float,
+        bags: Bags,
+    ): Rock {
+        val pts = FloatArray(ROCK_CORNERS * XY)
         for (i in 0 until ROCK_CORNERS) {
-            val a = i * TAU / ROCK_CORNERS; val d = r * bags.jag.draw()
-            pts[i * 2] = cos(a) * d; pts[i * 2 + 1] = sin(a) * d
+            val a = i * TAU / ROCK_CORNERS
+            val d = r * bags.jag.draw()
+            pts[i * XY] = cos(a) * d
+            pts[i * XY + 1] = sin(a) * d
         }
         return Rock(Body(x, y, v.across, v.down, r, Poly(pts)))
     }

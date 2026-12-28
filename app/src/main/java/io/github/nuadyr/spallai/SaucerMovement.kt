@@ -1,6 +1,12 @@
 package io.github.nuadyr.spallai
+
 object SaucerMovement {
-    fun step(saucerBody: Body, arena: Arena, time: Float, dt: Float) {
+    fun step(
+        saucerBody: Body,
+        arena: Arena,
+        time: Float,
+        dt: Float,
+    ) {
         val bob = ufoBob(time, saucerBody.r)
         saucerBody.mx = saucerBody.vx * dt
         saucerBody.my = saucerBody.vy * dt + bob - saucerBody.lift
@@ -10,7 +16,10 @@ object SaucerMovement {
     }
 
     /** True once it has flown off the far side. */
-    fun gone(saucerBody: Body, arena: Arena): Boolean {
+    fun gone(
+        saucerBody: Body,
+        arena: Arena,
+    ): Boolean {
         val margin = saucerBody.r * UFO_EXTENT
         return if (saucerBody.vx > 0) saucerBody.x > arena.w + margin else saucerBody.x < -margin
     }

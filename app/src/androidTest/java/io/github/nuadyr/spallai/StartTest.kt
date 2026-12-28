@@ -10,16 +10,19 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class StartTest {
-    private val config = ComposeUiTestConfig(
-        failurePolicy = TestFailurePolicy(
-            screenshotCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
-            uiHierarchyCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
+    private val config =
+        ComposeUiTestConfig(
+            failurePolicy =
+                TestFailurePolicy(
+                    screenshotCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
+                    uiHierarchyCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
+                ),
         )
-    )
 
     @Test
-    fun startIsShown() = runComposeUiTest(config = config) {
-        setContent { SpallaiTheme { app() } }
-        onNodeWithText("Start").assertIsDisplayed()
-    }
+    fun startIsShown() =
+        runComposeUiTest(config = config) {
+            setContent { SpallaiTheme { App() } }
+            onNodeWithText("Start").assertIsDisplayed()
+        }
 }

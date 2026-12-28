@@ -31,7 +31,11 @@ class Game {
     val over get() = phase == Phase.OVER
 
     /** The only place the phase changes. OVER is final. */
-    private fun enter(next: Phase) { if (phase != Phase.OVER) phase = next }
+    private fun enter(next: Phase) {
+        if (phase != Phase.OVER) {
+            phase = next
+        }
+    }
 
     fun fire() = ship.shipAttack.buffer()
 
@@ -39,14 +43,18 @@ class Game {
 
     /** Splits a frame into small ticks so fast objects cannot pass through each other. */
     fun step(dt: Float) {
-        if (over) return
+        if (over) {
+            return
+        }
         val ticks = ceil(dt / SUB_STEP).toInt().coerceAtLeast(1)
         repeat(ticks) { if (!over) tick(dt / ticks) }
         frame++
     }
 
     private fun tick(dt: Float) {
-        if (ship.shipMovement.jump(ship.shipBody, bags, arena)) die()
+        if (ship.shipMovement.jump(ship.shipBody, bags, arena)) {
+            die()
+        }
         time += dt
         ship.shipMovement.steer(ship.shipBody, input, arena, dt)
         ship.shipHealth.step(dt)
@@ -70,7 +78,9 @@ class Game {
         val saucer = saucerSpawn.saucer ?: return saucerSpawn.await(dt, scoreboard.score, bags, arena)
         SaucerMovement.step(saucer.saucerBody, arena, time, dt)
         saucer.saucerAttack.step(dt, saucer, ship.shipBody, bags, shots)
-        if (SaucerMovement.gone(saucer.saucerBody, arena)) saucerSpawn.remove()
+        if (SaucerMovement.gone(saucer.saucerBody, arena)) {
+            saucerSpawn.remove()
+        }
     }
 
     private fun resolveShots() {
@@ -95,15 +105,22 @@ class Game {
 
     private fun resolveSaucerCrash() {
         val saucer = saucerSpawn.saucer ?: return
-        val rock = rocks.firstOrNull { saucer.saucerCollision.touches(saucer.saucerBody,
-            it.rockBody,
-            it.rockPart) } ?: return
+        val rock =
+            rocks.firstOrNull {
+                saucer.saucerCollision.touches(
+                    saucer.saucerBody,
+                    it.rockBody,
+                    it.rockPart,
+                )
+            } ?: return
         breakRock(rock, false)
         saucerSpawn.remove()
     }
 
     private fun resolveShipCrash() {
-        if (!ship.shipHealth.exposed) return
+        if (!ship.shipHealth.exposed) {
+            return
+        }
         val rock = rocks.firstOrNull { ship.shipCollision.hitsRock(ship.shipBody, it) }
         val saucer = saucerSpawn.saucer
         if (rock != null) {
@@ -117,23 +134,35 @@ class Game {
 
     private fun resolveRockCrashes() {
         RockCrash.resolve(rocks, arena)
-        for (i in rocks.lastIndex downTo 0) if (rocks[i].broken) breakRock(rocks[i], false)
+        for (i in rocks.lastIndex downTo 0) {
+            if (rocks[i].broken) breakRock(rocks[i], false)
+        }
     }
 
-    private fun breakRock(rock: Rock, scored: Boolean) {
-        if (scored) award(RockSplit.points(rock))
+    private fun breakRock(
+        rock: Rock,
+        scored: Boolean,
+    ) {
+        if (scored) {
+            award(RockSplit.points(rock))
+        }
         RockSplit.split(rock, rocks, rockSpawn, bags)
     }
 
     private fun award(points: Int) {
-        if (scoreboard.add(points)) ship.shipHealth.gain()
+        if (scoreboard.add(points)) {
+            ship.shipHealth.gain()
+        }
     }
 
     private fun die() {
         val last = ship.shipHealth.lose()
-        val hazards = rocks.map { it.rockBody } + shots.filter { !it.mine }.map { it.shotBody } +
-            listOfNotNull(saucerSpawn.saucer?.saucerBody)
+        val hazards =
+            rocks.map { it.rockBody } + shots.filter { !it.mine }.map { it.shotBody } +
+                listOfNotNull(saucerSpawn.saucer?.saucerBody)
         ship.shipMovement.respawn(ship.shipBody, hazards, arena)
-        if (last) enter(Phase.OVER)
+        if (last) {
+            enter(Phase.OVER)
+        }
     }
 }

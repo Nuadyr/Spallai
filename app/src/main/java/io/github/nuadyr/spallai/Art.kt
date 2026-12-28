@@ -9,14 +9,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 const val DIM = 0.35f
 val outlineStroke = Stroke(LINE, join = StrokeJoin.Round)
 
-fun Poly.toPath() = Path().also { p ->
-    p.moveTo(pts[0], pts[1])
-    for (i in 1 until size) p.lineTo(pts[i * 2], pts[i * 2 + 1])
-    p.close()
-}
+fun Poly.toPath() =
+    Path().also { p ->
+        p.moveTo(xAt(0), yAt(0))
+        for (i in 1 until size) {
+            p.lineTo(xAt(i), yAt(i))
+        }
+        p.close()
+    }
 
 /** Paths, strokes and brushes are built once, so drawing a frame creates no paths. */
-class Art(private val scheme: ColorScheme) {
+class Art(
+    private val scheme: ColorScheme,
+) {
     private val shipArt = ShipArt()
     private val saucerArt = SaucerArt(scheme)
 
@@ -24,6 +29,8 @@ class Art(private val scheme: ColorScheme) {
         with(RockArt) { draw(g.rocks, scheme) }
         with(ShotArt) { draw(g.shots, scheme) }
         g.saucerSpawn.saucer?.let { with(saucerArt) { draw(it, g.time, scheme) } }
-        if (!g.over) with(shipArt) { draw(g.ship, g.time, scheme) }
+        if (!g.over) {
+            with(shipArt) { draw(g.ship, g.time, scheme) }
+        }
     }
 }

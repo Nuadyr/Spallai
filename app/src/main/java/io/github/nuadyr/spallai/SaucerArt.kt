@@ -28,20 +28,31 @@ private const val LIGHT_Y = 0.14f
 private const val LIGHT_SAG = 0.08f
 private const val LIGHT_R = 0.09f
 
-class SaucerArt(palette: ColorScheme) {
+class SaucerArt(
+    palette: ColorScheme,
+) {
     // Drawn in units of its radius, so stroke widths are divided to match.
     private val bigLine = Stroke(LINE / SAUCER_BIG, join = StrokeJoin.Round)
     private val smallLine = Stroke(LINE / SAUCER_SMALL, join = StrokeJoin.Round)
-    private val metal = Brush.verticalGradient(listOf(palette.onSurfaceVariant,
-        palette.tertiary,
-        palette.secondaryContainer),
-        startY = METAL_TOP,
-        endY = METAL_BOTTOM)
+    private val metal =
+        Brush.verticalGradient(
+            listOf(
+                palette.onSurfaceVariant,
+                palette.tertiary,
+                palette.secondaryContainer,
+            ),
+            startY = METAL_TOP,
+            endY = METAL_BOTTOM,
+        )
     private val discPath = DISC.toPath()
     private val domePath = DOME.toPath()
     private val glowPath = GLOW.toPath()
 
-    fun DrawScope.draw(saucer: Saucer, t: Float, scheme: ColorScheme) {
+    fun DrawScope.draw(
+        saucer: Saucer,
+        t: Float,
+        scheme: ColorScheme,
+    ) {
         val craft = saucer.saucerBody
         val edge = if (saucer.small) smallLine else bigLine
         withTransform({
@@ -62,9 +73,11 @@ class SaucerArt(palette: ColorScheme) {
             for (i in 0 until LIGHTS) {
                 val x = LIGHT_FIRST_X + i * LIGHT_SPACING
                 val y = LIGHT_Y - x * x * LIGHT_SAG
-                drawCircle(if (i == lit) scheme.onBackground else scheme.onBackground.copy(alpha = DIM),
+                drawCircle(
+                    if (i == lit) scheme.onBackground else scheme.onBackground.copy(alpha = DIM),
                     LIGHT_R,
-                    Offset(x, y))
+                    Offset(x, y),
+                )
             }
         }
     }

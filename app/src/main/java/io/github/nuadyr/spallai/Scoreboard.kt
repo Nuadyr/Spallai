@@ -14,7 +14,9 @@ class Scoreboard {
     /** True when these points earn another ship. */
     fun add(points: Int): Boolean {
         score += points
-        if (score < nextShip) return false
+        if (score < nextShip) {
+            return false
+        }
         nextShip += EXTRA_SHIP
         return true
     }

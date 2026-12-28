@@ -19,7 +19,9 @@ private val WING_Y = WING_LENGTH * sin(WING_ANGLE)
 val HULL = Poly(floatArrayOf(SHIP_NOSE_X, 0f, WING_X, WING_Y, SHIP_TAIL_X, 0f, WING_X, -WING_Y))
 
 fun flameTip(t: Float) = FLAME_BASE - FLICKER * abs(sin(t * FLICKER_RATE))
+
 fun flameShape(t: Float): Poly {
-    val tip = flameTip(t); val half = FLAME / 2
+    val tip = flameTip(t)
+    val half = FLAME / 2
     return Poly(floatArrayOf(FLAME_ROOT, -half, FLAME_ROOT, half, tip, half, tip, -half), 0f)
 }
