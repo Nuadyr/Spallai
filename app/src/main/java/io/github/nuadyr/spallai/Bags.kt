@@ -7,9 +7,6 @@ const val ROCK_CORNERS = 10
 private const val JAG_MIN = 0.7f
 private const val JAG_RANGE = 0.35f
 private const val HEADINGS = 8
-private const val BIG_WEIGHT = 5
-private const val MID_WEIGHT = 3
-private const val SMALL_WEIGHT = 2
 private const val JUMP_SAFE = 14
 private const val JUMP_FATAL = 2
 val LANES = listOf(0.125f, 0.375f, 0.625f, 0.875f)
@@ -24,8 +21,6 @@ private fun velocities(speeds: List<Float>) = matrix(ANGLES, speeds) { a, v -> V
 
 /** One bag per random layer, so draws in one never disturb the balance of another. */
 class Bags {
-    val rockSize =
-        Bag(List(BIG_WEIGHT) { ROCK_BIG } + List(MID_WEIGHT) { ROCK_MID } + List(SMALL_WEIGHT) { ROCK_SMALL })
     val rockEdge = Bag(matrix(Side.entries, LANES, ::Edge))
     val rockVelocity = Bag(velocities(ROCK_SPEEDS))
     val pieceVelocity = Bag(velocities(PIECE_SPEEDS))

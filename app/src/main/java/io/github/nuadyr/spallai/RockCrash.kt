@@ -164,8 +164,11 @@ object RockCrash {
         val lead = a.pace - b.pace
         if (lead < -SPEED_TIE) a.broken = true else launch(a, headA, n, b)
         if (lead > SPEED_TIE) b.broken = true else launch(b, headB, Vec(-n.across, -n.down), a)
-        if (!a.broken && !b.broken) {
-            separate(va, vb, n)
+        // A survivor is "fresh" again, so it ignores the pieces born on top of it until they part.
+        when {
+            a.broken -> b.fresh = true
+            b.broken -> a.fresh = true
+            else -> separate(va, vb, n)
         }
     }
 
